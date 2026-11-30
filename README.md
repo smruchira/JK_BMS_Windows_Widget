@@ -9,6 +9,12 @@
 ![Language](https://img.shields.io/badge/C%2B%2B-WinRT-blue)
 ![Bluetooth](https://img.shields.io/badge/Bluetooth-LE-0078D4)
 
+
+<img width="305" height="230" alt="image" src="https://github.com/user-attachments/assets/c51c2eef-2740-4b35-97ff-91458d798876" />
+
+<img width="1920" height="1080" alt="image" src="https://github.com/user-attachments/assets/4a38b54d-beb6-4a52-b2e1-6ed8973a7871" />
+
+
 A lightweight, portable **JK BMS Bluetooth battery monitor for Windows**. View real-time battery state of charge (SOC), pack voltage, current, power and cell voltage difference in a compact desktop widget. Connect directly to a compatible Jikong (JK) smart battery management system over Bluetooth Low Energy (BLE), without manually pairing in Windows, a phone, USB adapter, Python or browser.
 
 Built in native C++/WinRT with a Win32 interface, the widget is designed for low resource usage on Windows laptops and desktops. Useful for monitoring compatible DIY LiFePO4 battery packs, solar energy storage and off-grid battery systems.
