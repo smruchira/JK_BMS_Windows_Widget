@@ -3,7 +3,7 @@
 [![Download latest EXE](https://img.shields.io/badge/Download-Windows%20x64%20EXE-22c55e?style=for-the-badge&logo=windows)](https://github.com/smruchira/JK_BMS_Windows_Widget/releases/latest/download/JK_BMS_WinRT_x64.exe)
 
 [![Latest release](https://img.shields.io/github/v/release/smruchira/JK_BMS_Windows_Widget)](https://github.com/smruchira/JK_BMS_Windows_Widget/releases/latest)
-[![Downloads](https://img.shields.io/github/downloads/smruchira/JK_BMS_Windows_Widget/total)](https://github.com/smruchira/JK_BMS_Windows_Widget/releases)
+[![Downloads](https://img.shields.io/github/downloads/smruchira/JK_BMS_Windows_Widget/total)](https://github.com/smruchira/JK_BMS_Windows_Widget/releases/latest)
 [![Build](https://github.com/smruchira/JK_BMS_Windows_Widget/actions/workflows/build.yml/badge.svg?branch=main)](https://github.com/smruchira/JK_BMS_Windows_Widget/actions/workflows/build.yml)
 ![Platform](https://img.shields.io/badge/Windows-x64-blue)
 ![Language](https://img.shields.io/badge/C%2B%2B-WinRT-blue)
