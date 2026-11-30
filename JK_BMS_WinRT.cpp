@@ -38,7 +38,7 @@ struct Shared { std::mutex mutex; std::wstring status=L"Ready"; Reading r{}; boo
 static Shared shared;
 static std::atomic<bool> stop{false}; static std::thread job;
 static HWND window,combo,scanButton,connectButton,pinButton,statusLabel;
-static HFONT font,small,medium,big,heading; static HBRUSH brush; static bool monitoring=false,pinned=true,busy=false;
+static HFONT font,smallFont,medium,big,heading; static HBRUSH brush; static bool monitoring=false,pinned=true,busy=false;
 static constexpr UINT DONE=WM_APP+1;
 static void status(std::wstring s,bool clear=true){std::lock_guard<std::mutex> g(shared.mutex);shared.status=std::move(s);if(clear)shared.valid=false;}
 static uint16_t u16(const std::vector<uint8_t>&f,size_t i){return uint16_t(f[i])|(uint16_t(f[i+1])<<8);}
@@ -104,29 +104,29 @@ static void draw(HDC dc){
  fill(dc,0,0,W,height,bg);
  txt(dc,L"JK BMS",12,5,76,20,heading,ink);
  COLORREF dot=live?green:busy?amber:muted;roundFill(dc,91,12,7,7,7,dot);
- txt(dc,live?L"LIVE":busy?L"LINKING":L"OFFLINE",102,5,68,20,small,dot);
+ txt(dc,live?L"LIVE":busy?L"LINKING":L"OFFLINE",102,5,68,20,smallFont,dot);
  if(pinned)txt(dc,L"\u2022",171,5,13,20,heading,muted,DT_CENTER);
  txt(dc,L"\u22EF",185,2,26,25,medium,muted,DT_CENTER);
  txt(dc,L"\u00D7",213,2,24,25,medium,muted,DT_CENTER);
  // Primary SOC and thin battery progress bar.
- txt(dc,L"STATE OF CHARGE",12,27,150,14,small,muted);
+ txt(dc,L"STATE OF CHARGE",12,27,150,14,smallFont,muted);
  if(live)swprintf_s(t,L"%d%%",r.soc);else wcscpy_s(t,L"--%");
  txt(dc,t,10,40,108,38,big,live?green:muted);
  const wchar_t* state=std::abs(r.a)<.5?L"Idle":r.a>0?L"Charging":L"Discharging";
- if(live){swprintf_s(t,L"%.1f / %.1f Ah",r.remaining,r.capacity);txt(dc,t,115,45,117,17,font,ink,DT_RIGHT);txt(dc,state,115,62,117,15,small,std::abs(r.a)<.5?muted:r.a>0?green:blue,DT_RIGHT);}else{txt(dc,L"No live data",115,52,117,18,font,muted,DT_RIGHT);}
+ if(live){swprintf_s(t,L"%.1f / %.1f Ah",r.remaining,r.capacity);txt(dc,t,115,45,117,17,font,ink,DT_RIGHT);txt(dc,state,115,62,117,15,smallFont,std::abs(r.a)<.5?muted:r.a>0?green:blue,DT_RIGHT);}else{txt(dc,L"No live data",115,52,117,18,font,muted,DT_RIGHT);}
  roundFill(dc,12,80,220,5,5,panel);if(live&&r.soc>0)roundFill(dc,12,80,std::max(1,220*std::min(100,r.soc)/100),5,5,green);
  // Two compact metric cards, with secondary values below.
  roundFill(dc,10,93,110,53,9,panel);roundFill(dc,124,93,110,53,9,panel);
- txt(dc,L"PACK VOLTAGE",18,97,96,13,small,muted);txt(dc,L"CURRENT",132,97,94,13,small,muted);
+ txt(dc,L"PACK VOLTAGE",18,97,96,13,smallFont,muted);txt(dc,L"CURRENT",132,97,94,13,smallFont,muted);
  if(live)swprintf_s(t,L"%.2f V",r.v);else wcscpy_s(t,L"-- V");txt(dc,t,18,110,96,21,medium,ink);
- if(live)swprintf_s(t,L"Avg %.3f V",r.avg);else wcscpy_s(t,L"Avg -- V");txt(dc,t,18,131,96,13,small,muted);
+ if(live)swprintf_s(t,L"Avg %.3f V",r.avg);else wcscpy_s(t,L"Avg -- V");txt(dc,t,18,131,96,13,smallFont,muted);
  if(live)swprintf_s(t,L"%+.1f A",r.a);else wcscpy_s(t,L"-- A");txt(dc,t,132,110,94,21,medium,ink);
- if(live)swprintf_s(t,L"%+.0f W",r.a*r.v);else wcscpy_s(t,L"-- W");txt(dc,t,132,131,94,13,small,blue);
+ if(live)swprintf_s(t,L"%+.0f W",r.a*r.v);else wcscpy_s(t,L"-- W");txt(dc,t,132,131,94,13,smallFont,blue);
  if(live)swprintf_s(t,L"\u0394 %d mV  |  %d cells",r.delta,r.cells);else wcscpy_s(t,L"\u0394 -- mV  |  -- cells");
  txt(dc,t,12,149,220,17,font,live?ink:muted);
  if(live&&r.limit>0)swprintf_s(t,L"%.0f%% of %.0f A limit",std::abs(r.a)/r.limit*100,r.limit);else if(live)wcscpy_s(t,L"Current limit unavailable");else wcscpy_s(t,L"Open menu to connect");
- txt(dc,t,12,165,220,14,small,muted);
- if(expanded){fill(dc,10,H,224,1,panel);txt(dc,L"BLUETOOTH DEVICE",12,H+4,220,15,small,muted);}
+ txt(dc,t,12,165,220,14,smallFont,muted);
+ if(expanded){fill(dc,10,H,224,1,panel);txt(dc,L"BLUETOOTH DEVICE",12,H+4,220,15,smallFont,muted);}
 }
 static HWND ctl(const wchar_t* cls,const wchar_t* text,DWORD style,int x,int y,int w,int h,int id,HFONT f){auto c=CreateWindowExW(0,cls,text,WS_CHILD|WS_VISIBLE|style,px(x),px(y),px(w),px(h),window,reinterpret_cast<HMENU>(static_cast<INT_PTR>(id)),GetModuleHandleW(nullptr),nullptr);SendMessageW(c,WM_SETFONT,reinterpret_cast<WPARAM>(f),TRUE);return c;}
 static void showMenu(HWND h,int x,int y){HMENU m=CreatePopupMenu();AppendMenuW(m,MF_STRING,10,expanded?L"Hide connection settings":L"Show connection settings");AppendMenuW(m,MF_STRING|(pinned?MF_CHECKED:MF_UNCHECKED),3,L"Always on top");AppendMenuW(m,MF_SEPARATOR,0,nullptr);AppendMenuW(m,MF_STRING,11,L"Exit widget");SetForegroundWindow(h);auto cmd=TrackPopupMenu(m,TPM_RETURNCMD|TPM_NONOTIFY|TPM_RIGHTBUTTON,x,y,0,h,nullptr);DestroyMenu(m);if(cmd)SendMessageW(h,WM_COMMAND,cmd,0);}
@@ -146,9 +146,9 @@ static LRESULT CALLBACK proc(HWND h,UINT m,WPARAM w,LPARAM l){switch(m){
  }return DefWindowProcW(h,m,w,l);}
 int WINAPI wWinMain(HINSTANCE inst,HINSTANCE,PWSTR,int){
  SetProcessDPIAware();HDC screen=GetDC(nullptr);if(screen){dpi=GetDeviceCaps(screen,LOGPIXELSX);ReleaseDC(nullptr,screen);}if(dpi<=0)dpi=96;
- brush=CreateSolidBrush(bg);font=makeFont(12);small=makeFont(10);medium=makeFont(18,600);big=makeFont(35,650);heading=makeFont(13,650);
+ brush=CreateSolidBrush(bg);font=makeFont(12);smallFont=makeFont(10);medium=makeFont(18,600);big=makeFont(35,650);heading=makeFont(13,650);
  WNDCLASSW wc{};wc.lpfnWndProc=proc;wc.hInstance=inst;wc.hCursor=LoadCursor(nullptr,IDC_ARROW);wc.hbrBackground=brush;wc.lpszClassName=L"JKBMSCompact";RegisterClassW(&wc);
  RECT work{};SystemParametersInfoW(SPI_GETWORKAREA,0,&work,0);window=CreateWindowExW(WS_EX_TOPMOST|WS_EX_TOOLWINDOW,wc.lpszClassName,L"JK BMS Desktop Widget",WS_POPUP|WS_CLIPCHILDREN,work.right-px(W+16),work.top+px(16),px(W),px(H+EXTRA),nullptr,nullptr,inst,nullptr);if(!window)return 1;
- combo=ctl(L"COMBOBOX",L"",CBS_DROPDOWNLIST|WS_VSCROLL,12,H+20,220,200,0,font);scanButton=ctl(L"BUTTON",L"Scan",0,12,H+48,63,23,1,font);connectButton=ctl(L"BUTTON",L"Connect",0,80,H+48,85,23,2,font);pinButton=ctl(L"BUTTON",L"Unpin",0,170,H+48,62,23,3,font);statusLabel=ctl(L"STATIC",L"Ready",SS_LEFT,12,H+75,220,32,0,small);
+ combo=ctl(L"COMBOBOX",L"",CBS_DROPDOWNLIST|WS_VSCROLL,12,H+20,220,200,0,font);scanButton=ctl(L"BUTTON",L"Scan",0,12,H+48,63,23,1,font);connectButton=ctl(L"BUTTON",L"Connect",0,80,H+48,85,23,2,font);pinButton=ctl(L"BUTTON",L"Unpin",0,170,H+48,62,23,3,font);statusLabel=ctl(L"STATIC",L"Ready",SS_LEFT,12,H+75,220,32,0,smallFont);
  EnableWindow(connectButton,FALSE);resizeWidget();ShowWindow(window,SW_SHOW);SetTimer(window,1,1000,nullptr);launch(false);refresh();MSG msg;while(GetMessageW(&msg,nullptr,0,0)>0){TranslateMessage(&msg);DispatchMessageW(&msg);}stop=true;if(job.joinable())job.detach();ExitProcess(0);
 }
