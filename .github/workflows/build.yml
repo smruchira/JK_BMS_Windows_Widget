@@ -1,22 +1,28 @@
 name: Build JK BMS Windows EXE
 
 on:
-  workflow_dispatch:
   push:
     branches: [main]
+  workflow_dispatch:
 
 permissions:
   contents: read
+
+concurrency:
+  group: jk-bms-build-${{ github.ref }}
+  cancel-in-progress: false
 
 jobs:
   build:
     runs-on: windows-2022
     timeout-minutes: 15
-
     steps:
-      - uses: actions/checkout@v4
+      - name: Download source
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
 
-      - name: Compile native EXE
+      - name: Compile native C++ x64 executable
         shell: cmd
         run: |
           call "%ProgramFiles%\Microsoft Visual Studio\2022\Enterprise\VC\Auxiliary\Build\vcvars64.bat"
@@ -24,9 +30,69 @@ jobs:
           cl /nologo /std:c++17 /EHsc /O2 /MT /DUNICODE /D_UNICODE /I"%WindowsSdkDir%Include\%WindowsSDKVersion%cppwinrt" JK_BMS_WinRT.cpp /Fe:JK_BMS_WinRT_x64.exe /link /SUBSYSTEM:WINDOWS windowsapp.lib user32.lib gdi32.lib
           if errorlevel 1 exit /b 1
 
-      - name: Upload EXE
+      - name: Generate SHA-256 checksum
+        shell: pwsh
+        run: |
+          $exe = 'JK_BMS_WinRT_x64.exe'
+          $hash = (Get-FileHash -LiteralPath $exe -Algorithm SHA256).Hash.ToLowerInvariant()
+          "$hash  $exe" | Set-Content -LiteralPath "$exe.sha256" -Encoding ascii
+
+      - name: Upload portable EXE
         uses: actions/upload-artifact@v4
         with:
           name: JK_BMS_WinRT_x64
-          path: JK_BMS_WinRT_x64.exe
+          path: |
+            JK_BMS_WinRT_x64.exe
+            JK_BMS_WinRT_x64.exe.sha256
           if-no-files-found: error
+
+  release:
+    needs: build
+    if: github.ref == 'refs/heads/main'
+    runs-on: windows-2022
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - name: Download compiled executable
+        uses: actions/download-artifact@v4
+        with:
+          name: JK_BMS_WinRT_x64
+          path: release
+
+      - name: Publish versioned GitHub Release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $tag = "v1.0.$env:GITHUB_RUN_NUMBER"
+          $exe = 'release/JK_BMS_WinRT_x64.exe'
+          $checksum = "$exe.sha256"
+          if (!(Test-Path -LiteralPath $exe) -or !(Test-Path -LiteralPath $checksum)) {
+            throw 'Release assets are missing.'
+          }
+          # Do not promote an older commit if main has already advanced.
+          $head = gh api "repos/$env:GH_REPO/git/ref/heads/main" --jq '.object.sha'
+          if ($LASTEXITCODE -ne 0) { throw 'Could not verify main branch.' }
+          if ($head -ne $env:GITHUB_SHA) {
+            Write-Host 'main has advanced; skipping release of this older build.'
+            exit 0
+          }
+          # Successful releases are left intact on reruns, including immutable releases.
+          $existing = gh release view $tag --json isDraft,tagName 2>$null
+          if ($LASTEXITCODE -eq 0) {
+            $info = $existing | ConvertFrom-Json
+            if (!$info.isDraft) {
+              Write-Host "Release $tag already published; leaving it unchanged."
+              exit 0
+            }
+            gh release upload $tag $exe $checksum --clobber
+            if ($LASTEXITCODE -ne 0) { throw 'Could not upload release assets.' }
+            gh release edit $tag --draft=false --latest
+            if ($LASTEXITCODE -ne 0) { throw 'Could not publish draft release.' }
+          } else {
+            gh release create $tag $exe $checksum --target $env:GITHUB_SHA --title "JK BMS Windows Widget $tag" --generate-notes --latest
+            if ($LASTEXITCODE -ne 0) { throw 'Could not create release.' }
+          }
