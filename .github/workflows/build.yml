@@ -1,0 +1,32 @@
+name: Build JK BMS Windows EXE
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-2022
+    timeout-minutes: 15
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Compile native EXE
+        shell: cmd
+        run: |
+          call "%ProgramFiles%\Microsoft Visual Studio\2022\Enterprise\VC\Auxiliary\Build\vcvars64.bat"
+          if errorlevel 1 exit /b 1
+          cl /nologo /std:c++17 /EHsc /O2 /MT /DUNICODE /D_UNICODE /I"%WindowsSdkDir%Include\%WindowsSDKVersion%cppwinrt" JK_BMS_WinRT.cpp /Fe:JK_BMS_WinRT_x64.exe /link /SUBSYSTEM:WINDOWS windowsapp.lib user32.lib gdi32.lib
+          if errorlevel 1 exit /b 1
+
+      - name: Upload EXE
+        uses: actions/upload-artifact@v4
+        with:
+          name: JK_BMS_WinRT_x64
+          path: JK_BMS_WinRT_x64.exe
+          if-no-files-found: error
